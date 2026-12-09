@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MLA Citation Maker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F6F6F6;color:#1e1e1e;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;font-size:17px;line-height:1.4}
+h1,h2{font-family:Figtree,-apple-system,"SF Pro Text",system-ui,sans-serif;font-weight:600;margin:0}
+h1{font-size:32px;letter-spacing:-1px;line-height:1.1}
+p{margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:44px 24px 64px;display:flex;flex-direction:column;gap:24px}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#036c3e}
+.sub{font-size:15px;color:#636363;margin-top:6px}
+.h{font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#636363;font-family:inherit}
+.cd{background:#fff;border:1px solid #e1e1e1;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.seg{display:flex;background:#ededed;border-radius:12px;padding:4px;gap:2px;flex-wrap:wrap}
+.seg button{flex:1;min-height:44px;padding:0 16px;border:0;border-radius:9px;background:transparent;font:inherit;font-size:15px;font-weight:600;color:#636363;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:#1e1e1e}
+.f{display:flex;flex-direction:column;gap:6px}
+.f label,.f .lbl{font-size:15px;font-weight:600}
+.f .hint{font-size:13px;color:#636363}
+input,select{min-height:48px;width:100%;padding:0 14px;border:1px solid #c6c6c6;border-radius:12px;background:#fff;font:inherit;font-size:17px;color:#1e1e1e}
+input:focus,select:focus,button:focus-visible{outline:3px solid #BCDCC8;outline-offset:1px;border-color:#036c3e}
+.row{display:grid;gap:12px}
+.r2{grid-template-columns:1fr 1fr}
+.r3{grid-template-columns:90px 1fr 110px}
+.auth{display:flex;flex-direction:column;gap:12px}
+.btn{min-height:48px;padding:0 24px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:17px;font-weight:600;border:1px solid #c6c6c6;background:#fff;color:#1e1e1e;cursor:pointer}
+.btn.p{background:#036c3e;border-color:#036c3e;color:#fff}
+.btn.p:hover{background:#025a33}
+.btn.s{min-height:44px;font-size:15px;padding:0 16px}
+.btn[disabled]{opacity:.45;cursor:default}
+.res{background:#E3F1E8;border:1px solid #BCDCC8;border-radius:16px;padding:20px;min-height:120px;font-family:"Times New Roman",Times,serif;font-size:19px;line-height:1.7;color:#012e1a;padding-left:calc(20px + 0.5in);text-indent:-0.5in;overflow-wrap:anywhere}
+.res.empty{font-family:inherit;font-size:15px;color:#636363;background:#F6F6F6;border-color:#e1e1e1;padding-left:20px;text-indent:0;font-style:normal}
+.acts{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.note{font-size:13px;line-height:1.5;color:#636363}
+.chip{display:inline-flex;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:600;background:#FBF1D2;color:#6b4a00}
+.tips{display:flex;flex-direction:column;gap:8px}
+@media (max-width:860px){.grid{grid-template-columns:1fr}.wrap{padding:28px 16px 48px}h1{font-size:28px}}
+@media (max-width:480px){.r2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">MLA · Citation maker</div>
+    <h1>Make an MLA citation</h1>
+    <p class="sub">Pick what you used, fill in what you can find, and copy your citation.</p>
+  </header>
+
+  <div class="grid">
+    <section class="cd" aria-labelledby="h-src">
+      <h2 class="h" id="h-src">1 · What did you use?</h2>
+      <div class="seg" id="types" role="group" aria-label="Source type"></div>
+      <h2 class="h" style="margin-top:8px">2 · Fill in the details</h2>
+      <form id="form" autocomplete="off" onsubmit="return false"></form>
+    </section>
+
+    <section class="cd" aria-labelledby="h-res" style="position:sticky;top:24px">
+      <h2 class="h" id="h-res">3 · Your citation</h2>
+      <div id="res" class="res empty" aria-live="polite"></div>
+      <div id="miss" class="tips"></div>
+      <div class="acts">
+        <button class="btn p" id="copy" type="button">Copy citation</button>
+        <button class="btn" id="clear" type="button">Start over</button>
+        <span id="status" class="note" role="status"></span>
+      </div>
+      <p class="note">Put your citations in a Works Cited list at the end of your paper, in A–Z order. Use capital letters the way your source does.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+var TYPES = {
+  website:{label:'Website', author:'Author', fields:[
+    {k:'title',l:'Page title',h:'The name of the page or article'},
+    {k:'container',l:'Website name',h:'Like National Geographic Kids'},
+    {k:'publisher',l:'Publisher',h:'Who runs the website. Skip if it is the same as the website name.'},
+    {k:'date',l:'Date posted',date:true},
+    {k:'url',l:'Web address (URL)',h:'Copy it from the top of your browser'}]},
+  book:{label:'Book', author:'Author', fields:[
+    {k:'title',l:'Book title'},
+    {k:'publisher',l:'Publisher',h:'Find it on the title page or copyright page'},
+    {k:'year',l:'Year published',narrow:true}]},
+  article:{label:'Article', author:'Author', fields:[
+    {k:'title',l:'Article title'},
+    {k:'container',l:'Magazine, newspaper or journal name'},
+    {k:'date',l:'Date published',date:true},
+    {k:'pages',l:'Page numbers',h:'Like 12 or 12-15. Skip for online articles.',narrow:true},
+    {k:'url',l:'Web address (URL)',h:'Only if you read it online'}]},
+  video:{label:'Video / other', author:'Creator', fields:[
+    {k:'title',l:'Video title'},
+    {k:'container',l:'Website',h:'Like YouTube'},
+    {k:'uploader',l:'Uploaded by',h:'The channel name, if different from the creator'},
+    {k:'date',l:'Date posted',date:true},
+    {k:'url',l:'Web address (URL)'}]}
+};
+var MONTHS = ['Jan.','Feb.','Mar.','Apr.','May','June','July','Aug.','Sept.','Oct.','Nov.','Dec.'];
+var state = {type:'website', authors:[{f:'',l:''}], v:{}};
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function end(s){return /[.?!]$/.test(s)?s:s+'.';}
+function clean(s){return (s||'').replace(/\s+/g,' ').trim();}
+function it(s){return '<i>'+esc(s)+'</i>';}
+
+function authorText(){
+  var a = state.authors.map(function(x){return {f:clean(x.f),l:clean(x.l)};}).filter(function(x){return x.f||x.l;});
+  if(!a.length) return '';
+  var first = a[0].l ? (a[0].f ? a[0].l+', '+a[0].f : a[0].l) : a[0].f;
+  if(a.length===1) return esc(first);
+  if(a.length===2){
+    var second = (a[1].f+' '+a[1].l).trim();
+    return esc(first+', and '+second);
+  }
+  return esc(first+', et al.');
+}
+function dateText(){
+  var d = clean(state.v.day), m = state.v.month, y = clean(state.v.year_d);
+  var out = [];
+  if(d && m!=='' && m!=null && y) out.push(d);
+  if(m!=='' && m!=null) out.push(MONTHS[+m]);
+  if(y) out.push(y);
+  return out.join(' ');
+}
+function url(s){return clean(s).replace(/^https?:\/\//i,'').replace(/\/$/,'');}
+
+function build(){
+  var t = state.type, v = state.v, g = function(k){return clean(v[k]);};
+  var html = '', missing = [];
+  var au = authorText();
+  var title = g('title');
+  var tail = [];
+  var titleHtml = '';
+  if(t==='book'){
+    titleHtml = title ? it(title)+(/[.?!]$/.test(title)?'':'.') : '';
+    if(g('publisher')) tail.push(esc(g('publisher')));
+    if(g('year')) tail.push(esc(g('year')));
+  } else {
+    if(title){ titleHtml = '“'+esc(end(title))+'”'; }
+    var cont = g('container');
+    if(cont) tail.push(it(cont));
+    if(t==='video' && g('uploader') && g('uploader').toLowerCase()!==clean(state.authors[0].f+' '+state.authors[0].l).toLowerCase()) tail.push('uploaded by '+esc(g('uploader')));
+    if(t==='website' && g('publisher') && g('publisher').toLowerCase()!==cont.toLowerCase()) tail.push(esc(g('publisher')));
+    var dt = dateText(); if(dt) tail.push(esc(dt));
+    if(t==='article' && g('pages')){ var p=g('pages'); tail.push((/[-–]/.test(p)?'pp. ':'p. ')+esc(p.replace(/[–—]/g,'-'))); }
+    if(g('url')) tail.push(esc(url(g('url'))));
+  }
+  var parts = [];
+  if(au) parts.push(end(au));
+  if(titleHtml) parts.push(titleHtml);
+  if(tail.length) parts.push(end(tail.join(', ')));
+  html = parts.join(' ');
+  if(!title && !au && !tail.length) html = '';
+
+  if(!au) missing.push('No author? That is okay. The citation starts with the title instead.');
+  if(!title) missing.push('Add a title to get started.');
+  if(t==='book' && !g('publisher')) missing.push('Books need a publisher.');
+  if(t==='book' && !g('year')) missing.push('Books need a year.');
+  if(t!=='book' && !dateText()) missing.push('No date? Leave it out. Your teacher may ask for an access date.');
+  return {html:html, missing:missing};
+}
+
+/* ---------- UI ---------- */
+var $ = function(id){return document.getElementById(id);};
+
+function renderTypes(){
+  var box = $('types'); box.innerHTML='';
+  Object.keys(TYPES).forEach(function(k){
+    var b = document.createElement('button');
+    b.type='button'; b.textContent=TYPES[k].label;
+    b.setAttribute('aria-pressed', String(k===state.type));
+    b.onclick=function(){state.type=k; renderTypes(); renderForm(); update();};
+    box.appendChild(b);
+  });
+}
+
+function field(id,label,hint){
+  var d = document.createElement('div'); d.className='f';
+  var l = document.createElement('label'); l.htmlFor=id; l.textContent=label; d.appendChild(l);
+  if(hint){var h=document.createElement('span'); h.className='hint'; h.id=id+'-h'; h.textContent=hint; d.appendChild(h);}
+  return d;
+}
+function input(id,key,ph,mode){
+  var i = document.createElement('input'); i.id=id; i.type='text'; i.value=state.v[key]||''; if(ph) i.placeholder=ph;
+  if(mode) i.inputMode=mode;
+  i.addEventListener('input',function(){state.v[key]=i.value; update();});
+  return i;
+}
+
+function renderForm(){
+  var cfg = TYPES[state.type], f = $('form'); f.innerHTML='';
+  f.style.cssText='display:flex;flex-direction:column;gap:16px';
+
+  // authors
+  var wrap = document.createElement('div'); wrap.className='f';
+  var lab = document.createElement('span'); lab.className='lbl'; lab.textContent=cfg.author+(state.authors.length>1?'s':'');
+  wrap.appendChild(lab);
+  var hint = document.createElement('span'); hint.className='hint'; hint.textContent='No '+cfg.author.toLowerCase()+'? Leave it blank.'; wrap.appendChild(hint);
+  var list = document.createElement('div'); list.className='auth';
+  state.authors.forEach(function(a,idx){
+    var r = document.createElement('div'); r.className='row r2'; r.style.alignItems='center';
+    var fi = document.createElement('input'); fi.type='text'; fi.value=a.f; fi.placeholder='First name'; fi.setAttribute('aria-label',cfg.author+' '+(idx+1)+' first name');
+    var li = document.createElement('input'); li.type='text'; li.value=a.l; li.placeholder='Last name'; li.setAttribute('aria-label',cfg.author+' '+(idx+1)+' last name');
+    fi.addEventListener('input',function(){a.f=fi.value;update();});
+    li.addEventListener('input',function(){a.l=li.value;update();});
+    r.appendChild(fi); r.appendChild(li); list.appendChild(r);
+  });
+  wrap.appendChild(list);
+  var ar = document.createElement('div'); ar.className='acts';
+  var add = document.createElement('button'); add.type='button'; add.className='btn s'; add.textContent='Add another '+cfg.author.toLowerCase();
+  add.onclick=function(){state.authors.push({f:'',l:''}); renderForm(); update();};
+  ar.appendChild(add);
+  if(state.authors.length>1){
+    var rm = document.createElement('button'); rm.type='button'; rm.className='btn s'; rm.textContent='Remove last';
+    rm.onclick=function(){state.authors.pop(); renderForm(); update();};
+    ar.appendChild(rm);
+  }
+  wrap.appendChild(ar);
+  f.appendChild(wrap);
+
+  cfg.fields.forEach(function(x){
+    if(x.date){
+      var d = document.createElement('div'); d.className='f';
+      var l = document.createElement('span'); l.className='lbl'; l.textContent=x.l; d.appendChild(l);
+      var r = document.createElement('div'); r.className='row r3';
+      var day = input('day','day','Day','numeric'); day.setAttribute('aria-label','Day');
+      var sel = document.createElement('select'); sel.setAttribute('aria-label','Month');
+      var o0 = document.createElement('option'); o0.value=''; o0.textContent='Month'; sel.appendChild(o0);
+      MONTHS.forEach(function(m,i){var o=document.createElement('option'); o.value=i; o.textContent=m.replace('.',''); sel.appendChild(o);});
+      sel.value = state.v.month==null?'':state.v.month;
+      sel.addEventListener('change',function(){state.v.month=sel.value;update();});
+      var yr = input('yd','year_d','Year','numeric'); yr.setAttribute('aria-label','Year');
+      r.appendChild(day); r.appendChild(sel); r.appendChild(yr); d.appendChild(r);
+      f.appendChild(d); return;
+    }
+    var id='f-'+x.k, d2 = field(id,x.l,x.h);
+    var i = input(id,x.k); if(x.h) i.setAttribute('aria-describedby',id+'-h');
+    if(x.narrow) i.style.maxWidth='200px';
+    d2.appendChild(i); f.appendChild(d2);
+  });
+}
+
+var lastHtml='';
+function update(){
+  var r = build(), res = $('res');
+  lastHtml = r.html;
+  if(r.html){ res.className='res'; res.innerHTML=r.html; }
+  else { res.className='res empty'; res.textContent='Your citation will show up here as you type.'; }
+  $('copy').disabled = !r.html;
+  var m = $('miss'); m.innerHTML='';
+  r.missing.forEach(function(t){var p=document.createElement('p'); p.className='note'; p.textContent=t; m.appendChild(p);});
+  $('status').textContent='';
+}
+
+function flash(msg){var s=$('status'); s.textContent=msg; clearTimeout(flash.t); flash.t=setTimeout(function(){s.textContent='';},2500);}
+
+$('copy').onclick=function(){
+  if(!lastHtml) return;
+  var plain = $('res').textContent;
+  function fallback(){
+    var rg = document.createRange(); rg.selectNodeContents($('res'));
+    var s = getSelection(); s.removeAllRanges(); s.addRange(rg);
+    var ok=false; try{ok=document.execCommand('copy');}catch(e){}
+    s.removeAllRanges(); flash(ok?'Copied!':'Press Ctrl+C or Cmd+C to copy.');
+  }
+  if(navigator.clipboard && window.ClipboardItem){
+    var wrapped = '<div style="font-family:\'Times New Roman\',serif;font-size:12pt">'+lastHtml+'</div>';
+    navigator.clipboard.write([new ClipboardItem({
+      'text/html': new Blob([wrapped],{type:'text/html'}),
+      'text/plain': new Blob([plain],{type:'text/plain'})
+    })]).then(function(){flash('Copied!');},fallback);
+  } else fallback();
+};
+
+$('clear').onclick=function(){
+  state.authors=[{f:'',l:''}]; state.v={};
+  renderForm(); update();
+};
+
+renderTypes(); renderForm(); update();
+})();
+</script>
+</body>
+</html>
