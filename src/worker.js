@@ -1,7 +1,7 @@
 // Cloudflare Worker: serves ./public and handles POST /api/check with Workers AI.
 // Bindings (AI, ASSETS) are declared in wrangler.jsonc.
 
-const MODEL = '@cf/meta/llama-3.1-8b-instruct';
+const MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const FIELDS = ['author','title','container','publisher','date','url','year','pages','uploader'];
 const ALLOWED_HOSTS = /(^|\.)pufsd\.org$|\.workers\.dev$|\.pages\.dev$|^localhost$/;
 
