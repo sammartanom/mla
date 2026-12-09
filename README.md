@@ -1,6 +1,7 @@
 # MLA Citation Maker
 
-Static page (`index.html`) plus one Cloudflare Pages Function (`functions/api/check.js`) for the "Check" button.
+- `public/index.html` is the whole site.
+- `src/worker.js` serves it and handles `POST /api/check` (the Check button) with Workers AI.
+- `wrangler.jsonc` declares the Workers AI binding. The `name` must match the Worker's name in Cloudflare.
 
-Setup: Pages project > Settings > Bindings > Add > Workers AI, variable name `AI` (production and preview). No API key needed.
-Optional: add a Cloudflare rate-limiting rule on `/api/check` to cap usage.
+Deploy: push to `main` (Workers Builds runs `npx wrangler deploy`). No dashboard bindings or API keys needed.

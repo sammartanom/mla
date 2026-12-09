@@ -1,9 +1,9 @@
-// Cloudflare Pages Function: POST /api/check
-// Needs a Workers AI binding named AI (Pages > Settings > Bindings > Workers AI).
+// Cloudflare Worker: serves ./public and handles POST /api/check with Workers AI.
+// Bindings (AI, ASSETS) are declared in wrangler.jsonc.
 
 const MODEL = '@cf/meta/llama-3.1-8b-instruct';
 const FIELDS = ['author','title','container','publisher','date','url','year','pages','uploader'];
-const ALLOWED_HOSTS = /(^|\.)pufsd\.org$|\.pages\.dev$|^localhost$/;
+const ALLOWED_HOSTS = /(^|\.)pufsd\.org$|\.workers\.dev$|\.pages\.dev$|^localhost$/;
 
 const SYSTEM = `You help students in grades 6-8 check the details they typed for an MLA 9 citation.
 The citation itself is already formatted by the app. Your job is to catch typing mistakes and help the student understand what they are doing.
@@ -19,7 +19,7 @@ const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const s = (v, n = 300) => String(v == null ? '' : v).slice(0, n);
 
-export async function onRequestPost({ request, env }) {
+async function check(request, env) {
   // Only our own pages may call this (keeps the API key from being used elsewhere).
   const origin = request.headers.get('origin') || '';
   try { if (!ALLOWED_HOSTS.test(new URL(origin).hostname)) return json({ error: 'forbidden' }, 403); }
@@ -52,3 +52,13 @@ export async function onRequestPost({ request, env }) {
   } catch (e) { return json({ error: 'ai' }, 502); }
   return json(out);
 }
+
+export default {
+  async fetch(request, env) {
+    const { pathname } = new URL(request.url);
+    if (pathname === '/api/check') {
+      return request.method === 'POST' ? check(request, env) : json({ error: 'method' }, 405);
+    }
+    return env.ASSETS.fetch(request);
+  }
+};
