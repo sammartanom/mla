@@ -1,7 +1,7 @@
 // Cloudflare Pages Function: POST /api/check
-// Needs the secret ANTHROPIC_API_KEY (Pages > Settings > Variables and Secrets).
+// Needs a Workers AI binding named AI (Pages > Settings > Bindings > Workers AI).
 
-const MODEL = 'claude-haiku-5-5';
+const MODEL = '@cf/meta/llama-3.1-8b-instruct';
 const FIELDS = ['author','title','container','publisher','date','url','year','pages','uploader'];
 const ALLOWED_HOSTS = /(^|\.)pufsd\.org$|\.pages\.dev$|^localhost$/;
 
@@ -24,7 +24,7 @@ export async function onRequestPost({ request, env }) {
   const origin = request.headers.get('origin') || '';
   try { if (!ALLOWED_HOSTS.test(new URL(origin).hostname)) return json({ error: 'forbidden' }, 403); }
   catch (e) { return json({ error: 'forbidden' }, 403); }
-  if (!env.ANTHROPIC_API_KEY) return json({ error: 'not configured' }, 503);
+  if (!env.AI) return json({ error: 'not configured' }, 503);
 
   let body;
   try { body = await request.json(); } catch (e) { return json({ error: 'bad request' }, 400); }
@@ -36,26 +36,19 @@ export async function onRequestPost({ request, env }) {
   };
   FIELDS.forEach(k => { if (body.fields && body.fields[k]) input.fields[k] = s(body.fields[k]); });
 
-  let r;
-  try {
-    r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 400, system: SYSTEM, messages: [{ role: 'user', content: JSON.stringify(input) }] })
-    });
-  } catch (e) { return json({ error: 'upstream' }, 502); }
-  if (!r.ok) return json({ error: 'upstream' }, 502);
-
   let out = { tips: [], why: '' };
   try {
-    const data = await r.json();
-    const text = (data.content || []).map(c => c.text || '').join('');
-    const m = text.match(/\{[\s\S]*\}/);
-    const p = JSON.parse(m ? m[0] : text);
+    const r = await env.AI.run(MODEL, {
+      max_tokens: 400,
+      messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: JSON.stringify(input) }]
+    });
+    let p = r && r.response;
+    if (typeof p === 'string') { const m = p.match(/\{[\s\S]*\}/); p = JSON.parse(m ? m[0] : p); }
+    if (!p || typeof p !== 'object') throw new Error('empty');
     out.tips = (Array.isArray(p.tips) ? p.tips : []).slice(0, 3)
       .filter(t => t && FIELDS.includes(t.field) && t.say)
       .map(t => ({ field: t.field, say: s(t.say, 200) }));
     out.why = s(p.why, 240);
-  } catch (e) { return json({ error: 'parse' }, 502); }
+  } catch (e) { return json({ error: 'ai' }, 502); }
   return json(out);
 }
