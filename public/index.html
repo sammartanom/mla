@@ -378,9 +378,9 @@ function runCheck(){
   var dt=dateText(); if(dt) v.date=dt;
   var mine=sig(); busy=true; tried=true; paint();
   fetch('/api/check',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type:state.type,authors:state.authors,fields:v,citation:$('res').textContent})})
-    .then(function(r){if(!r.ok) throw 0; return r.json();})
+    .then(function(r){if(!r.ok) return r.json().catch(function(){return {};}).then(function(j){var e=new Error((j.error||'error')+(j.detail?': '+j.detail:'')); e.code=r.status; throw e;}); return r.json();})
     .then(function(d){ busy=false; if(sig()!==mine){paint(); return;} showHelp(d); if(!d.tips.length) okSig=mine; paint(); },
-          function(){ busy=false; okSig=mine; $('help').hidden=true; toast('Checker is resting. You can copy.'); paint(); });
+          function(e){ busy=false; okSig=mine; $('help').hidden=true; console.error('check failed',e); toast('Checker is resting ('+(e&&e.code?e.code+' '+e.message:'offline')+'). You can copy.'); paint(); });
 }
 $('copy').onclick=function(){
   var m=mode();

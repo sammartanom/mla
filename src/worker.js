@@ -49,7 +49,7 @@ async function check(request, env) {
       .filter(t => t && FIELDS.includes(t.field) && t.say)
       .map(t => ({ field: t.field, say: s(t.say, 200) }));
     out.why = s(p.why, 240);
-  } catch (e) { return json({ error: 'ai' }, 502); }
+  } catch (e) { return json({ error: 'ai', detail: s(e && e.message, 160) }, 502); }
   return json(out);
 }
 
